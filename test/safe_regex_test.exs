@@ -35,6 +35,36 @@ defmodule Util.SafeRegexTest do
       assert {:ok, false} = SafeRegex.match("^[0-9]+$", "abc")
     end
 
+    test "matches the same on every supported OTP" do
+      matching = [
+        {"^(dev|staging|prod)$", "staging"},
+        {"^v?\\d+\\.\\d+\\.\\d+$", "v1.2.3"},
+        {"^[\\w.-]+$", "release-1.6"},
+        {"^[a-f0-9]{7,40}$", "0f8d2cb"},
+        {"^https?://[^\\s/]+", "https://example.com/a"},
+        {"(?i)^true$", "TRUE"},
+        {"^(?!prod).*$", "staging"},
+        {"^[[:alpha:]]+_[[:digit:]]$", "job_1"}
+      ]
+
+      not_matching = [
+        {"^(dev|staging|prod)$", "production"},
+        {"^v?\\d+\\.\\d+\\.\\d+$", "1.2"},
+        {"^[\\w.-]+$", "release 1.6"},
+        {"^[a-f0-9]{7,40}$", "0f8d2c"},
+        {"^(?!prod).*$", "production"}
+      ]
+
+      for {pattern, value} <- matching do
+        assert {pattern, :ok} == {pattern, SafeRegex.validate_pattern(pattern)}
+        assert {pattern, {:ok, true}} == {pattern, SafeRegex.match(pattern, value)}
+      end
+
+      for {pattern, value} <- not_matching do
+        assert {pattern, {:ok, false}} == {pattern, SafeRegex.match(pattern, value)}
+      end
+    end
+
     test "rejects pattern over the length cap" do
       pattern = String.duplicate("a", SafeRegex.max_pattern_length() + 1)
       assert {:error, :pattern_too_long} = SafeRegex.match(pattern, "anything")

@@ -1,25 +1,13 @@
 .PHONY: console test
 
-USER=dev
-MIX_ENV=dev
-HOME_DIR=/home/dev
-WORKDIR=$(HOME_DIR)/elixir-util
-INTERACTIVE_SESSION=\
-          -v $$PWD/home_dir:$(HOME_DIR) \
-          -v $$PWD/:$(WORKDIR) \
-          -e HOME=$(HOME_DIR) \
-          -e MIX_ENV=test \
-          --workdir=$(WORKDIR) \
-          -it renderedtext/elixir-dev:1.5.1-v2 \
-					
-CONTAINER_ENV_VARS= \
-	-e MIX_ENV=$(MIX_ENV)\
-  --user=$(USER)
-	
+ELIXIR_IMAGE?=elixir:1.20.5-otp-28
 CMD?=/bin/bash
 
+DOCKER_RUN=docker run --rm -v $(PWD):/app -w /app -e MIX_ENV=test
+SETUP=(command -v git || (apt-get update && apt-get install -y --no-install-recommends git ca-certificates)) && mix local.hex --force && mix local.rebar --force
+
 console:
-	docker run --network=host $(CONTAINER_ENV_VARS) $(INTERACTIVE_SESSION) $(CMD)
+	$(DOCKER_RUN) -it $(ELIXIR_IMAGE) $(CMD)
 
 test:
-	$(MAKE) console USER=root MIX_ENV=test CMD="mix do local.hex --force, local.rebar --force, deps.get, test"
+	$(DOCKER_RUN) $(ELIXIR_IMAGE) sh -c "$(SETUP) && mix do deps.get, test"
